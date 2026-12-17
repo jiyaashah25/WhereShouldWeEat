@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import urllib.error
 import urllib.parse
@@ -7,27 +8,28 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from dotenv import load_dotenv
 
+logger = logging.getLogger(__name__)
+
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 PLACES_BASE_URL = "https://places.googleapis.com/v1"
-SEARCH_FIELD_MASK = ",".join(
-    [
-        "places.id",
-        "places.displayName",
-        "places.formattedAddress",
-        "places.location",
-        "places.rating",
-        "places.userRatingCount",
-        "places.businessStatus",
-        "places.primaryTypeDisplayName",
-        "places.types",
-        "places.googleMapsUri",
-        "places.priceLevel",
-        "places.currentOpeningHours.openNow",
-        "places.photos",
-        "nextPageToken",
-    ]
-)
+BASE_PLACE_FIELDS = [
+    "places.id",
+    "places.displayName",
+    "places.formattedAddress",
+    "places.location",
+    "places.rating",
+    "places.userRatingCount",
+    "places.businessStatus",
+    "places.primaryTypeDisplayName",
+    "places.types",
+    "places.googleMapsUri",
+    "places.priceLevel",
+    "places.currentOpeningHours.openNow",
+    "places.photos",
+]
+SEARCH_FIELD_MASK = ",".join([*BASE_PLACE_FIELDS, "nextPageToken"])
+NEARBY_FIELD_MASK = ",".join(BASE_PLACE_FIELDS)
 DETAIL_FIELD_MASK = ",".join(
     [
         "id",
@@ -94,6 +96,14 @@ def _make_request(
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
         status = exc.code
+        google_msg = ""
+        try:
+            err_body = exc.read().decode("utf-8")
+            err_json = json.loads(err_body) if err_body else {}
+            google_msg = (err_json.get("error") or {}).get("message", "")
+        except Exception:
+            google_msg = ""
+        logger.warning("Google Places API HTTP %s: %s", status, google_msg or "No detail")
         if status == 429:
             raise GooglePlacesError(
                 "Google Places rate limit or quota exceeded. Please try again later.",
@@ -105,10 +115,8 @@ def _make_request(
                 status_code=502,
             ) from exc
         if status == 400:
-            raise GooglePlacesError(
-                "Invalid search parameters sent to Google Places.",
-                status_code=400,
-            ) from exc
+            detail = f"Invalid search parameters sent to Google Places: {google_msg}" if google_msg else "Invalid search parameters sent to Google Places."
+            raise GooglePlacesError(detail, status_code=400) from exc
         if status == 404:
             raise GooglePlacesError(
                 "Requested place was not found.",
@@ -196,7 +204,7 @@ def search_places(
             f"{PLACES_BASE_URL}/places:searchNearby",
             method="POST",
             body=body,
-            field_mask=SEARCH_FIELD_MASK,
+            field_mask=NEARBY_FIELD_MASK,
         )
         return {
             "results": [normalize_place(p) for p in data.get("places", [])],
