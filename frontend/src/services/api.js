@@ -1,25 +1,27 @@
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+const RAW_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+const API_BASE_URL = RAW_API_BASE_URL.trim().replace(/\/+$/, '').replace(/\/api$/, '')
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
 })
 
 export function getErrorMessage(error) {
-  if (error.response?.data?.detail) {
-    const detail = error.response.data.detail
+  if (error.response) {
+    const detail = error.response.data?.detail
     if (Array.isArray(detail)) {
       return detail.map((d) => `${d.loc?.slice(-1)[0] || 'Field'}: ${d.msg}`).join(', ')
     }
-    return String(detail)
+    if (detail) return String(detail)
+    return `Request failed (${error.response.status} ${error.response.statusText || ''})`.trim()
   }
   if (error.request) {
-    return 'Unable to reach the server. Please check that the backend is running.'
+    return 'Unable to reach the server. Please check your connection or CORS configuration.'
   }
   return error.message || 'An unexpected error occurred.'
 }

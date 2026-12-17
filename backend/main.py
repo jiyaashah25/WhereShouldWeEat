@@ -16,10 +16,23 @@ app = FastAPI(
 )
 
 frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in frontend_url.split(",")
+    if origin.strip()
+]
+for default_origin in [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://where-should-we-mxn5mpui9-jiyashah2558-ship-its-projects.vercel.app",
+]:
+    if default_origin not in allowed_origins:
+        allowed_origins.append(default_origin)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[frontend_url, "http://127.0.0.1:5173"],
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
