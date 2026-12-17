@@ -1,0 +1,238 @@
+from datetime import datetime, timezone
+from database import restaurants_collection
+
+SEED_RESTAURANTS = [
+    {
+        "name": "Osteria Rustica",
+        "description": "Handmade pasta, wood-fired Neapolitan pizzas, and a curated natural wine list in a warm brick-walled dining room.",
+        "cuisine": "Italian",
+        "location": "Downtown",
+        "address": "142 Mercer St, Downtown",
+        "price_range": "$$$",
+        "average_cost": 45.0,
+        "rating": 4.7,
+        "food_type": "veg",
+        "image_url": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "11:30 AM - 10:30 PM",
+    },
+    {
+        "name": "Kissa Ramen & Izakaya",
+        "description": "Slow-simmered 18-hour tonkotsu and miso broths paired with crispy gyoza and seasonal small plates.",
+        "cuisine": "Japanese",
+        "location": "Midtown",
+        "address": "88 Oakwood Ave, Midtown",
+        "price_range": "$$",
+        "average_cost": 26.0,
+        "rating": 4.8,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "12:00 PM - 11:00 PM",
+    },
+    {
+        "name": "Saffron & Clay",
+        "description": "Modern North Indian kitchen specializing in smoky tandoori platters, rich dal makhani, and freshly baked garlic naan.",
+        "cuisine": "Indian",
+        "location": "West End",
+        "address": "310 Willow Creek Rd, West End",
+        "price_range": "$$",
+        "average_cost": 28.0,
+        "rating": 4.6,
+        "food_type": "veg",
+        "image_url": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "11:30 AM - 10:00 PM",
+    },
+    {
+        "name": "Verdant Table",
+        "description": "100% plant-based seasonal bistro serving roasted root bowls, cashew ricotta flatbreads, and cold-pressed elixirs.",
+        "cuisine": "Mediterranean",
+        "location": "Arts District",
+        "address": "54 Gallery Row, Arts District",
+        "price_range": "$$",
+        "average_cost": 24.0,
+        "rating": 4.5,
+        "food_type": "vegan",
+        "image_url": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "9:00 AM - 9:00 PM",
+    },
+    {
+        "name": "Taqueria El Sol",
+        "description": "Street-style corn tortillas pressed to order, topped with al pastor, baja fish, or charred nopales.",
+        "cuisine": "Mexican",
+        "location": "Southside",
+        "address": "719 Mission Blvd, Southside",
+        "price_range": "$",
+        "average_cost": 14.0,
+        "rating": 4.7,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "10:00 AM - 11:30 PM",
+    },
+    {
+        "name": "Le Petit Jardin",
+        "description": "Classic French bistro offering steak frites, caramelized onion soup, and warm tarte tatin in a sunlit courtyard.",
+        "cuisine": "French",
+        "location": "Old Town",
+        "address": "22 Cobblestone Ln, Old Town",
+        "price_range": "$$$$",
+        "average_cost": 72.0,
+        "rating": 4.9,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "5:00 PM - 10:30 PM",
+    },
+    {
+        "name": "Bangkok Basil",
+        "description": "Vibrant Thai street food featuring wok-charred pad see ew, green papaya salad, and creamy massaman curry.",
+        "cuisine": "Thai",
+        "location": "Midtown",
+        "address": "195 Pine St, Midtown",
+        "price_range": "$",
+        "average_cost": 16.0,
+        "rating": 4.4,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "11:00 AM - 10:00 PM",
+    },
+    {
+        "name": "Seoul Kitchen",
+        "description": "Tabletop Korean BBQ, sizzling dolsot bibimbap, and double-fried crispy chicken wings.",
+        "cuisine": "Korean",
+        "location": "Downtown",
+        "address": "408 Harbor St, Downtown",
+        "price_range": "$$$",
+        "average_cost": 42.0,
+        "rating": 4.6,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1580651315530-69c8e0026377?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "12:00 PM - 11:00 PM",
+    },
+    {
+        "name": "Olive & Fig",
+        "description": "Bright Levantine mezze bar with whipped hummus, crispy falafel, halloumi skewers, and warm pita.",
+        "cuisine": "Mediterranean",
+        "location": "West End",
+        "address": "112 Cedar Ave, West End",
+        "price_range": "$$",
+        "average_cost": 25.0,
+        "rating": 4.7,
+        "food_type": "veg",
+        "image_url": "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "11:00 AM - 9:30 PM",
+    },
+    {
+        "name": "The Copper Griddle",
+        "description": "Neighborhood diner serving smash burgers, truffle fries, and thick hand-spun milkshakes.",
+        "cuisine": "American",
+        "location": "Southside",
+        "address": "601 Maple Dr, Southside",
+        "price_range": "$",
+        "average_cost": 15.0,
+        "rating": 4.3,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "8:00 AM - 10:00 PM",
+    },
+    {
+        "name": "Bamboo Sprout",
+        "description": "Plant-forward Asian fusion kitchen known for crispy sesame tofu, mushroom bao buns, and matcha desserts.",
+        "cuisine": "Asian Fusion",
+        "location": "Arts District",
+        "address": "77 Mural Way, Arts District",
+        "price_range": "$$",
+        "average_cost": 22.0,
+        "rating": 4.6,
+        "food_type": "vegan",
+        "image_url": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "11:30 AM - 9:30 PM",
+    },
+    {
+        "name": "Nori & Cedar",
+        "description": "Intimate omakase counter and sushi bar featuring sustainably sourced fish and aged soy glazes.",
+        "cuisine": "Japanese",
+        "location": "Old Town",
+        "address": "19 Riverwalk, Old Town",
+        "price_range": "$$$$",
+        "average_cost": 85.0,
+        "rating": 4.9,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "5:30 PM - 10:30 PM",
+    },
+    {
+        "name": "Trattoria Verde",
+        "description": "Cozy vegetarian Italian spot with wild mushroom risotto, burrata caprese, and house-made tiramisu.",
+        "cuisine": "Italian",
+        "location": "Old Town",
+        "address": "64 Piazza Ln, Old Town",
+        "price_range": "$$",
+        "average_cost": 30.0,
+        "rating": 4.5,
+        "food_type": "veg",
+        "image_url": "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "12:00 PM - 10:00 PM",
+    },
+    {
+        "name": "Pho & Herb",
+        "description": "Aromatic Vietnamese pho simmered with star anise, fresh banh mi baguettes, and iced Vietnamese coffee.",
+        "cuisine": "Vietnamese",
+        "location": "Midtown",
+        "address": "230 Elm St, Midtown",
+        "price_range": "$",
+        "average_cost": 14.5,
+        "rating": 4.6,
+        "food_type": "non-veg",
+        "image_url": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "10:30 AM - 9:30 PM",
+    },
+    {
+        "name": "Hearth & Grain",
+        "description": "Wood-fired sourdough pizzas, charred seasonal vegetables, and craft local beers in a lively industrial space.",
+        "cuisine": "American",
+        "location": "Arts District",
+        "address": "305 Foundry St, Arts District",
+        "price_range": "$$$",
+        "average_cost": 38.0,
+        "rating": 4.7,
+        "food_type": "veg",
+        "image_url": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "11:30 AM - 11:00 PM",
+    },
+    {
+        "name": "Solstice Vegan Kitchen",
+        "description": "Upscale plant-based tasting menu celebrating local organic produce, fermented sauces, and artisan sourdough.",
+        "cuisine": "Modern",
+        "location": "Downtown",
+        "address": "981 Skyline Blvd, Downtown",
+        "price_range": "$$$",
+        "average_cost": 52.0,
+        "rating": 4.8,
+        "food_type": "vegan",
+        "image_url": "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&w=1000&q=80",
+        "opening_hours": "5:00 PM - 10:00 PM",
+    },
+]
+
+
+def seed_restaurants() -> None:
+    inserted_count = 0
+    skipped_count = 0
+
+    for item in SEED_RESTAURANTS:
+        exists = restaurants_collection.find_one(
+            {"name": item["name"], "address": item["address"]}
+        )
+        if exists:
+            skipped_count += 1
+            continue
+
+        doc = {**item, "is_demo": True, "created_at": datetime.now(timezone.utc)}
+        restaurants_collection.insert_one(doc)
+        inserted_count += 1
+
+    print(
+        f"Seed complete: {inserted_count} inserted, {skipped_count} skipped (already present)."
+    )
+
+
+if __name__ == "__main__":
+    seed_restaurants()
